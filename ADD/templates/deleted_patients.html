@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h1>Deleted Patients</h1>
+
+<!-- Deleted Patients Table -->
+<div class="card">
+    <div class="card-header">
+        <h2>Deleted Patient List</h2>
+    </div>
+
+    {% if patients %}
+    <form id="bulkDeleteForm" method="POST" action="{{ url_for('delete_selected') }}">
+        <div class="card-toolbar" style="display:flex; gap:0.5rem; justify-content:flex-end; margin-bottom:0.7rem;">
+            <button type="submit" id="deleteSelectedBtn" class="btn-danger">Delete Selected</button>
+        </div>
+        <div style="overflow-x: auto; margin-top: 0.25rem;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px; text-align:center;">Select</th>
+                        <th>Name</th>
+                        <th>Age</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+            <tbody>
+                {% for p in patients %}
+                <tr class="deleted-row" data-row-id="{{ p.id }}">
+                    <td style="text-align:center;"><input type="checkbox" class="row-checkbox" name="patient_ids" value="{{ p.id }}"></td>
+                    <td><strong>{{ p.name }}</strong></td>
+                    <td>{{ p.age }} yrs</td>
+                    <td>
+                        <div class="action-buttons">
+                            <a href="{{ url_for('restore_patient', id=p.id) }}" class="btn-primary" title="Restore Patient">Restore</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    </form>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon"></div>
+        <div class="empty-state-title">No deleted patients available</div>
+        <div class="empty-state-text">
+            There are no deleted patients to manage right now.
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn-outline">Back to Dashboard</a>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+<script>
+function updateRowSelection() {
+    const checkboxes = document.querySelectorAll('.row-checkbox');
+    const deleteBtn = document.getElementById('deleteSelectedBtn');
+    
+    checkboxes.forEach((checkbox) => {
+        const row = checkbox.closest('tr');
+        if (checkbox.checked) {
+            row.classList.add('selected-row');
+        } else {
+            row.classList.remove('selected-row');
+        }
+    });
+
+    const selectedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+    
+    if (deleteBtn) {
+        if (selectedCount === 0) {
+            deleteBtn.disabled = true;
+            deleteBtn.style.opacity = '0.6';
+        } else {
+            deleteBtn.disabled = false;
+            deleteBtn.style.opacity = '1';
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.row-checkbox').forEach((checkbox) => {
+        checkbox.addEventListener('change', function() {
+            updateRowSelection();
+        });
+    });
+
+    const bulkDeleteForm = document.getElementById('bulkDeleteForm');
+    if (bulkDeleteForm) {
+        bulkDeleteForm.addEventListener('submit', function(e) {
+            const selectedItems = Array.from(document.querySelectorAll('.row-checkbox:checked'));
+            
+            if (selectedItems.length === 0) {
+                e.preventDefault();
+                alert('Please select at least one patient before deleting.');
+                return;
+            }
+
+            const confirmed = confirm('Are you sure you want to permanently delete selected patients?');
+            if (!confirmed) {
+                e.preventDefault();
+                return;
+            }
+        });
+    }
+
+    updateRowSelection();
+});
+</script>
